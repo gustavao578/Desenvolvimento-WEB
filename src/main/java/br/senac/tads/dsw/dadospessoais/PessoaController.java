@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -26,10 +27,10 @@ import jakarta.validation.Valid;
 @RequestMapping("/pessoas")
 public class PessoaController {
 
-	private final PessoaService pessoaService;
+	private final PessoaServiceMapImpl pessoaService;
 
 	// POR QUE DEVE SER ASSIM?
-	public PessoaController(PessoaService pessoaService) {
+	public PessoaController(PessoaServiceMapImpl pessoaService) {
 		this.pessoaService = pessoaService;
 	}
 
@@ -37,6 +38,12 @@ public class PessoaController {
 	public List<PessoaDto> obterPessoas() {
 		return pessoaService.obterPessoas();
 	}
+
+	@GetMapping("/busca")
+	public ResponseEntity<List<PessoaDto>> buscarPessoas(@RequestParam("q") String termo) {
+ 		return ResponseEntity.ok(pessoaService.buscarPessoas(termo));
+	}
+
 
 	@GetMapping("/{username}")
 	public PessoaDto obterPessoa(@PathVariable("username") String username) {
@@ -52,7 +59,7 @@ public class PessoaController {
 
 	@PostMapping("/sem-validacao")
 	public ResponseEntity<?> incluirNovoSemValidacao(@RequestBody PessoaDto pessoa) {
-		pessoaService.incluirNovo(pessoa);
+		pessoaService.incluirNovaPessoa(pessoa);
 		// URI location = URI.create("http://localhost:8080/pessoas/" + pessoa.getUsername());
 		URI location = ServletUriComponentsBuilder //
 			.fromCurrentRequestUri() //
@@ -64,7 +71,7 @@ public class PessoaController {
 
 	@PostMapping
 	public ResponseEntity<?> incluirNovo(@RequestBody @Valid PessoaDto pessoa) {
-		pessoaService.incluirNovo(pessoa);
+		pessoaService.incluirNovaPessoa(pessoa);
 		URI location = ServletUriComponentsBuilder //
 			.fromCurrentRequestUri() //
 			.replacePath("/pessoas/{username}") // // Para remover o /validacao
@@ -78,13 +85,13 @@ public class PessoaController {
 		@PathVariable("username") String username,
 		@RequestBody @Valid PessoaAlteracaoDto alteracoes) {
 
-		PessoaDto pessoaAlterada = pessoaService.alterar(username, alteracoes);
+		PessoaDto pessoaAlterada = pessoaService.alterarPessoa(username, alteracoes);
 		return ResponseEntity.ok().body(pessoaAlterada);
 	}
 
 	@DeleteMapping("/{username}")
 	public ResponseEntity<?> excluirPessoa(@PathVariable("username") String username) {
-		pessoaService.excluir(username);
+		pessoaService.excluirPessoa(username);
 		return ResponseEntity.noContent().build();
 	}
 

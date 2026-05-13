@@ -1,35 +1,84 @@
 package br.senac.tads.dsw.dadospessoais;
 
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 import br.senac.tads.dsw.dadospessoais.entidade.ConhecimentoEntity;
 import br.senac.tads.dsw.dadospessoais.entidade.PessoaEntity;
+import br.senac.tads.dsw.dadospessoais.repositorio.ConhecimentoRepository;
 import br.senac.tads.dsw.dadospessoais.repositorio.PessoaRepository;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
-public class DataInitializer {
+public class DataInitializer implements CommandLineRunner {
 
-	@Autowired
-	private PessoaRepository pessoaRepository;
+    private final PessoaRepository pessoaRepository;
+    private final ConhecimentoRepository conhecimentoRepository;
 
-	@PostConstruct
-	public void init() {
-		ConhecimentoEntity java = new ConhecimentoEntity();
-		java.setNome("Java");
+    public DataInitializer(PessoaRepository pessoaRepository,
+                           ConhecimentoRepository conhecimentoRepository) {
+        this.pessoaRepository = pessoaRepository;
+        this.conhecimentoRepository = conhecimentoRepository;
+    }
 
-		ConhecimentoEntity docker = new ConhecimentoEntity();
-		docker.setNome("Docker");
+    @Override
+    @Transactional
+    public void run(String... args) throws Exception {
+        List<String> conhecimentos = List.of("Java", "Javascript", "SQL", "HTML", "CSS", "Docker", "Angular", "React");
+        Map<String, ConhecimentoEntity> mapConhecimentos = new HashMap<>();
 
-		PessoaEntity pessoa = new PessoaEntity();
-		pessoa.setUsername("joao");
-		pessoa.setNome("João Silva");
-		pessoa.setEmail("joao@email.com");
-		pessoa.setSenha("123456");
-		pessoa.getConhecimentos().add(java);
-		pessoa.getConhecimentos().add(docker);
+        if (conhecimentoRepository.count() == 0) {
+            for (var c : conhecimentos) {
+                ConhecimentoEntity cEnt = new ConhecimentoEntity();
+                cEnt.setNome(c);
+                mapConhecimentos.put(c, cEnt);
+            }
+            conhecimentoRepository.saveAll(mapConhecimentos.values());
+        } else {
+            mapConhecimentos = conhecimentoRepository.findAll().stream()
+                .collect(Collectors.toMap(ConhecimentoEntity::getNome, Function.identity()));
+        }
 
-		pessoaRepository.save(pessoa);
-	}
+        if (pessoaRepository.count() == 0) {
+            PessoaEntity p1 = new PessoaEntity();
+            p1.setUsername("jpinkman");
+            p1.setNome("Jesse Pinkman");
+            p1.setEmail("jpinkman@email.com");
+            p1.setDataNascimento(LocalDate.parse("2000-10-20"));
+            p1.setSenha("Abcd%12345");
+            p1.getConhecimentos().add(mapConhecimentos.get("Java"));
+            p1.getConhecimentos().add(mapConhecimentos.get("SQL"));
+            p1.getConhecimentos().add(mapConhecimentos.get("Docker"));
+            pessoaRepository.save(p1);
 
+            PessoaEntity p2 = new PessoaEntity();
+            p2.setUsername("ironman");
+            p2.setNome("Tony Stark");
+            p2.setEmail("ironman@email.com");
+            p2.setDataNascimento(LocalDate.parse("1999-05-10"));
+            p2.setSenha("Abcd%12345");
+            p2.getConhecimentos().add(mapConhecimentos.get("Angular"));
+            p2.getConhecimentos().add(mapConhecimentos.get("Javascript"));
+            p2.getConhecimentos().add(mapConhecimentos.get("HTML"));
+            p2.getConhecimentos().add(mapConhecimentos.get("CSS"));
+            pessoaRepository.save(p2);
+
+            PessoaEntity p3 = new PessoaEntity();
+            p3.setUsername("eleven");
+            p3.setNome("Eleven Hopper");
+            p3.setEmail("eleven@email.com");
+            p3.setDataNascimento(LocalDate.parse("2001-02-23"));
+            p3.setSenha("Abcd%12345");
+            p3.getConhecimentos().add(mapConhecimentos.get("Java"));
+            p3.getConhecimentos().add(mapConhecimentos.get("React"));
+            p3.getConhecimentos().add(mapConhecimentos.get("SQL"));
+            pessoaRepository.save(p3);
+        }
+    }
 }
